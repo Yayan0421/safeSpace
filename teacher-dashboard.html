@@ -1,0 +1,171 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>SafeSpace | Guidance Management</title>
+    <style>
+        body { background: #f0f2f5; font-family: 'Segoe UI', sans-serif; padding: 20px; margin: 0; }
+        .container { max-width: 1200px; margin: auto; }
+        
+        .header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 30px; }
+        .logo { font-size: 26px; font-weight: bold; color: #333; }
+        .logo span { color: #2e86de; }
+
+        /* Grade Level Sections */
+        .grade-section { background: white; border-radius: 12px; padding: 20px; margin-bottom: 25px; box-shadow: 0 4px 6px rgba(0,0,0,0.05); }
+        .grade-title { border-left: 5px solid #2e86de; padding-left: 15px; margin-bottom: 15px; color: #2e86de; font-size: 20px; }
+        .empty-state { background: #fff; border-radius: 12px; padding: 20px; text-align: center; color: #666; box-shadow: 0 4px 6px rgba(0,0,0,0.05); }
+        .is-hidden { display: none; }
+        .status-banner { margin-bottom: 20px; padding: 12px 16px; border-radius: 8px; background: #fff3cd; color: #8a6d3b; border: 1px solid #ffeeba; }
+
+        /* Table Styles */
+        table { width: 100%; border-collapse: collapse; }
+        th { text-align: left; color: #777; font-size: 13px; padding: 10px; border-bottom: 2px solid #eee; }
+        td { padding: 15px 10px; border-bottom: 1px solid #eee; font-size: 14px; }
+        .report-desc { color: #777; }
+        
+        /* Status Badges */
+        .status { padding: 5px 10px; border-radius: 5px; font-size: 12px; font-weight: bold; border: none; cursor: pointer; }
+        .pending { background: #ffeaa7; color: #d35400; }
+        .investigation { background: #81ecec; color: #008b8b; }
+        .solved { background: #55efc4; color: #00b894; }
+
+        /* Type Badges */
+        .type-badge { font-size: 11px; color: #666; background: #eee; padding: 2px 8px; border-radius: 4px; margin-left: 10px; }
+
+        .btn-logout { background: #ff4757; color: white; padding: 8px 15px; text-decoration: none; border-radius: 5px; font-size: 13px; font-weight: bold; }
+    </style>
+</head>
+<body>
+
+<div class="container">
+    <div class="header">
+        <h1 class="logo">Safe<span>Space</span> Guidance Portal</h1>
+        <a href="index.html" class="btn-logout">Logout</a>
+    </div>
+
+    <div id="status-banner" class="status-banner is-hidden"></div>
+    <div id="dashboard-content">
+        </div>
+    <div id="empty-state" class="empty-state is-hidden">No incident reports yet.</div>
+</div>
+
+<script>
+    const API_BASE = "http://localhost:3000";
+    let reports = [];
+
+    function requireLogin() {
+        const role = localStorage.getItem("userRole");
+        if (!role) {
+            window.location.href = "index.html";
+        }
+    }
+
+    async function loadDashboard() {
+        const banner = document.getElementById("status-banner");
+        banner.classList.add("is-hidden");
+
+        try {
+            const response = await fetch(`${API_BASE}/api/incidents?view=teacher`);
+            const data = await response.json();
+            if (!response.ok) {
+                banner.textContent = data.message || "Failed to load incidents.";
+                banner.classList.remove("is-hidden");
+                alert(data.message || "Failed to load incidents.");
+                return;
+            }
+            reports = data;
+            renderDashboard();
+        } catch (err) {
+            banner.textContent = "Unable to reach the server. Is it running?";
+            banner.classList.remove("is-hidden");
+            alert("Unable to reach the server. Is it running?");
+        }
+    }
+
+    function renderDashboard() {
+        const content = document.getElementById('dashboard-content');
+        const emptyState = document.getElementById('empty-state');
+        content.innerHTML = "";
+
+        if (reports.length === 0) {
+            emptyState.classList.remove("is-hidden");
+            return;
+        }
+
+        emptyState.classList.add("is-hidden");
+
+        let sectionHTML = `
+            <div class="grade-section">
+                <h2 class="grade-title">All Incident Reports</h2>
+                <table>
+                    <thead>
+                        <tr>
+                            <th>Student Name</th>
+                            <th>Grade/Section</th>
+                            <th>Incident Details</th>
+                            <th>Date</th>
+                            <th>Action / Status</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+        `;
+
+        reports.forEach((report, index) => {
+            sectionHTML += `
+                <tr>
+                    <td><strong>${report.studentName}</strong></td>
+                    <td>${report.gradeSection}</td>
+                    <td>
+                        <b>${report.incidentType}</b> <br>
+                        <small class="report-desc">${report.description}</small>
+                    </td>
+                    <td>${report.date}</td>
+                    <td>
+                        <select class="status ${report.status}" onchange="updateStatus(this, ${index})">
+                            <option value="pending" ${report.status === 'pending' ? 'selected' : ''}>Pending</option>
+                            <option value="investigation" ${report.status === 'investigation' ? 'selected' : ''}>Under Investigation</option>
+                            <option value="solved" ${report.status === 'solved' ? 'selected' : ''}>Case Solved</option>
+                        </select>
+                    </td>
+                </tr>
+            `;
+        });
+
+        sectionHTML += `</tbody></table></div>`;
+        content.innerHTML = sectionHTML;
+    }
+
+    async function updateStatus(selectElement, dataIndex) {
+        const newStatus = selectElement.value;
+        const incidentId = reports[dataIndex].id;
+
+        try {
+            const response = await fetch(`${API_BASE}/api/incidents/${incidentId}/status`, {
+                method: "PATCH",
+                headers: { "Content-Type": "application/json" },
+                body: JSON.stringify({ status: newStatus })
+            });
+
+            const data = await response.json();
+            if (!response.ok) {
+                alert(data.message || "Failed to update status.");
+                return;
+            }
+
+            reports[dataIndex].status = newStatus;
+            selectElement.className = `status ${newStatus}`;
+        } catch (err) {
+            alert("Unable to reach the server. Is it running?");
+        }
+    }
+
+    window.onload = function() {
+        requireLogin();
+        loadDashboard();
+    };
+</script>
+
+</body>
+</html>

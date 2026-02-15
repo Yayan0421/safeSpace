@@ -1,0 +1,186 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>SafeSpace | Anonymous Logs</title>
+    <link rel="stylesheet" href="style.css">
+    <style>
+        body { background: #f4f7f6; font-family: 'Segoe UI', sans-serif; padding: 20px; margin: 0; }
+        .hub-container { max-width: 1100px; margin: 50px auto; background: white; padding: 30px; border-radius: 15px; box-shadow: 0 5px 15px rgba(0,0,0,0.1); }
+        
+        .header { display: flex; justify-content: space-between; align-items: center; border-bottom: 2px solid #2e86de; padding-bottom: 15px; margin-bottom: 20px; }
+        .sp-logo-title { margin: 0; }
+        .sp-logout-btn { background: #ff4757; color: white; padding: 8px 15px; text-decoration: none; border-radius: 5px; font-weight: bold; }
+        .sp-modal-title { color: #2e86de; margin-top: 0; }
+        
+        /* Table Styles */
+        table { width: 100%; border-collapse: collapse; background: #fff; }
+        th { background-color: #2e86de; color: white; padding: 12px; text-align: left; }
+        td { padding: 12px; border-bottom: 1px solid #ddd; font-size: 14px; }
+
+        /* Badges */
+        .badge { padding: 5px 12px; border-radius: 20px; font-size: 11px; font-weight: bold; text-transform: uppercase; }
+        .bullying { background: #ffeaa7; color: #d35400; }
+        .language { background: #fab1a0; color: #c0392b; }
+        .misuse { background: #81ecec; color: #008b8b; }
+
+        /* Floating Button at the Bottom */
+        .fab-report {
+            position: fixed;
+            bottom: 30px;
+            right: 30px;
+            background: #2e86de;
+            color: white;
+            border: none;
+            padding: 15px 25px;
+            border-radius: 50px;
+            font-weight: bold;
+            font-size: 16px;
+            cursor: pointer;
+            box-shadow: 0 4px 15px rgba(0,0,0,0.3);
+            z-index: 1000;
+        }
+
+        /* Modal Styles */
+        .modal { display: none; position: fixed; z-index: 2000; left: 0; top: 0; width: 100%; height: 100%; background: rgba(0,0,0,0.6); }
+        .modal-content { background: white; margin: 5% auto; padding: 30px; width: 450px; border-radius: 12px; position: relative; }
+        .close { position: absolute; right: 20px; top: 15px; font-size: 24px; cursor: pointer; color: #666; }
+        .modal-content input, .modal-content select, .modal-content textarea { width: 100%; margin: 10px 0; padding: 12px; border: 1px solid #ddd; border-radius: 8px; box-sizing: border-box; }
+        .submit-btn { background: #2e86de; color: white; border: none; padding: 15px; width: 100%; border-radius: 8px; cursor: pointer; font-weight: bold; }
+    </style>
+</head>
+<body>
+
+    <div class="hub-container">
+        <div class="header">
+            <h1 class="logo sp-logo-title">Safe<span>Space</span> Anonymous Logs</h1>
+            <a href="index.html" class="sp-logout-btn">Logout</a>
+        </div>
+
+        <table>
+            <thead>
+                <tr>
+                    <th>Anonymous ID</th>
+                    <th>Grade/Section</th>
+                    <th>Incident Type</th>
+                    <th>Description</th>
+                    <th>Date</th>
+                </tr>
+            </thead>
+            <tbody id="incident-tbody">
+                </tbody>
+        </table>
+    </div>
+
+    <button class="fab-report" onclick="openModal()">+ Report Incident</button>
+
+    <div id="reportModal" class="modal">
+        <div class="modal-content">
+            <span class="close" onclick="closeModal()">&times;</span>
+            <h2 class="sp-modal-title">Submit Incident Report</h2>
+            <form id="incidentForm">
+                <input type="text" id="reporterName" placeholder="Complainant Name" required>
+                <input type="text" id="studentTarget" placeholder="Name of Student Involved" required>
+                <input type="text" id="gradeSection" placeholder="Grade and Section" required>
+                
+                <select id="incidentType" required>
+                    <option value="" disabled selected>Select Incident Type</option>
+                    <option value="Bullying">Bullying</option>
+                    <option value="Language">Offensive Language</option>
+                    <option value="Digital Misuse">Digital Misuse</option>
+                </select>
+
+                <textarea id="reason" placeholder="Detailed Reason for reporting..." rows="4" required></textarea>
+                
+                <button type="submit" class="submit-btn">Submit Report</button>
+            </form>
+        </div>
+    </div>
+
+    <script>
+        const API_BASE = "http://localhost:3000";
+
+        function requireLogin() {
+            const role = localStorage.getItem("userRole");
+            if (!role) {
+                window.location.href = "index.html";
+            }
+        }
+
+        function renderTable(incidents) {
+            const tbody = document.getElementById('incident-tbody');
+            tbody.innerHTML = "";
+            incidents.forEach(data => {
+                let typeClass = data.incidentType.toLowerCase().replace(" ", "");
+                if (typeClass === "digitalmisuse") typeClass = "misuse";
+
+                tbody.innerHTML += `<tr>
+                    <td><strong>${data.anonId}</strong></td>
+                    <td>${data.gradeSection}</td>
+                    <td><span class="badge ${typeClass}">${data.incidentType}</span></td>
+                    <td>${data.description}</td>
+                    <td>${data.date}</td>
+                </tr>`;
+            });
+        }
+
+        async function loadIncidents() {
+            try {
+                const response = await fetch(`${API_BASE}/api/incidents?view=public`);
+                const data = await response.json();
+                if (!response.ok) {
+                    alert(data.message || "Failed to load incidents.");
+                    return;
+                }
+                renderTable(data);
+            } catch (err) {
+                alert("Unable to reach the server. Is it running?");
+            }
+        }
+
+        function openModal() { document.getElementById("reportModal").style.display = "block"; }
+        function closeModal() { document.getElementById("reportModal").style.display = "none"; }
+
+        // Form Submission Logic
+        document.getElementById("incidentForm").addEventListener("submit", async function(e) {
+            e.preventDefault();
+
+            const payload = {
+                reporterName: document.getElementById("reporterName").value,
+                studentName: document.getElementById("studentTarget").value,
+                gradeSection: document.getElementById("gradeSection").value,
+                incidentType: document.getElementById("incidentType").value,
+                description: document.getElementById("reason").value
+            };
+
+            try {
+                const response = await fetch(`${API_BASE}/api/incidents`, {
+                    method: "POST",
+                    headers: { "Content-Type": "application/json" },
+                    body: JSON.stringify(payload)
+                });
+
+                const data = await response.json();
+                if (!response.ok) {
+                    alert(data.message || "Failed to submit report.");
+                    return;
+                }
+            } catch (err) {
+                alert("Unable to reach the server. Is it running?");
+                return;
+            }
+
+            closeModal();
+            this.reset();
+            await loadIncidents();
+            alert("Success! You have already submitted the report. The administration will review this privately.");
+        });
+
+        window.onload = function() {
+            requireLogin();
+            loadIncidents();
+        };
+    </script>
+</body>
+</html>

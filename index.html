@@ -1,0 +1,65 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>SafeSpace | Student Welfare Portal</title>
+    <link rel="stylesheet" href="style.css">
+</head>
+<body>
+    <div class="container">
+        <div class="form-box">
+            <h1 class="logo">Safe<span>Space</span></h1>
+            
+            <div class="button-box">
+                <div id="btn"></div>
+                <button type="button" class="toggle-btn" onclick="login()">Log In</button>
+                <button type="button" class="toggle-btn" onclick="register()">Register</button>
+            </div>
+
+            <form id="login" class="input-group">
+                <select class="input-field" id="login-role" onchange="checkLoginRole()" aria-label="Login role" required>
+                    <option value="" disabled selected>Login as...</option>
+                    <option value="admin">Admin</option>
+                    <option value="guidance">Teacher / Guidance</option>
+                    <option value="parent">Parent</option>
+                    <option value="student">Student</option>
+                </select>
+            
+                <div id="login-admin-key-container" class="is-hidden">
+                    <input type="password" id="login-admin-key" class="input-field" placeholder="Authorization Key">
+                </div>
+            
+                <input type="email" id="login-email" class="input-field" placeholder="Email Address" required>
+                <input type="password" id="login-password" class="input-field" placeholder="Password" required>
+                <button type="submit" class="submit-btn">Access Portal</button>
+            </form>
+
+            <form id="register" class="input-group">
+                <select class="input-field" id="role-select" onchange="checkRole()" aria-label="Registration role" required>
+                    <option value="" disabled selected>Register as...</option>
+                    <option value="admin">Admin</option>
+                    <option value="guidance">Teacher / Guidance</option>
+                    <option value="parent">Parent</option>
+                    <option value="student">Student</option>
+                </select>
+            
+                <div id="admin-key-container" class="is-hidden">
+                    <input type="password" id="admin-key" class="input-field" placeholder="Enter Admin Key">
+                </div>
+            
+                <input type="text" id="register-name" class="input-field" placeholder="Full Name" required>
+                
+                <div id="id-field-container">
+                    <input type="text" id="id-number" class="input-field" placeholder="ID Number">
+                </div>
+
+                <input type="email" id="register-email" class="input-field" placeholder="Email" required>
+                <input type="password" id="register-password" class="input-field" placeholder="Create Password" required>
+                <button type="submit" class="submit-btn">Register</button>
+            </form>
+        </div>
+    </div>
+    <script src="script.js"></script>
+</body>
+</html>
