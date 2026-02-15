@@ -2,7 +2,7 @@ var x = document.getElementById("login");
 var y = document.getElementById("register");
 var z = document.getElementById("btn");
 
-const API_BASE = "http://localhost:3000";
+const API_BASE = "";
 
 function register() {
     x.style.left = "-400px";
